@@ -1,5 +1,3 @@
-# Jabardast Music specification
-
 Jabardast Music is a responsive React music player that uses the vanilla project's catalog and the YouTube IFrame Player API.
 
 ## Running the project
@@ -19,11 +17,9 @@ type Song = {
 };
 ```
 
-The ID identifies a YouTube video. Each playlist entry displays the title, artist, album, and year. The playlist reserves space for six rows, including when filters return fewer tracks, and scrolls within the panel when there are more tracks. Search matches titles, artists, and albums as you type and combines with a release-year or decade filter. Filters affect the visible rows while transport still uses the full playback queue. Reset filters restores the full list when there are no matches. Startup selects the last song confirmed playing, or the first entry if the saved song is unavailable in the catalog. Playback starts on user action.
+The ID identifies a YouTube video. Each playlist entry displays the title, artist, album, and year. The playlist shows up to ten rows and scrolls within the panel when there are more tracks. Search matches titles, artists, and albums as you type and combines with a release-year or decade filter. Filters affect the visible rows while transport still uses the full playback queue. Reset filters restores the full list when there are no matches. Startup selects the last song confirmed playing, or the first entry if the saved song is unavailable in the catalog. Playback starts on user action.
 
 ## Behavior
-
-- Shuffle and Repeat are transport toggles. Repeat restarts the current track when it ends. Next and Previous still navigate normally. The volume slider adjusts the level directly alongside the step buttons.
 
 - Global keyboard shortcuts are Space for Play/Pause, Left/Right arrows to seek five seconds, M for Mute/Unmute, and N/P for Next/Previous. Text fields and form controls retain their native keys. Space activates a focused button, and shortcuts are suspended while the unavailable-track modal is open.
 

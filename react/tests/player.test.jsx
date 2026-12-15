@@ -192,7 +192,7 @@ test('duplicate errors share the same countdown and skip follows shuffle', async
   vi.useFakeTimers();
   vi.spyOn(Math, 'random').mockReturnValue(0.99);
   act(() => events.onReady({ target: api }));
-  act(() => button('Shuffle').click());
+  act(() => document.querySelectorAll('input[name=shuffle]')[1].click());
   act(() => events.onError({ data: 100 }));
   act(() => vi.advanceTimersByTime(4000));
   act(() => events.onError({ data: 150 }));
@@ -224,7 +224,7 @@ test('a single song repeats on Next, Previous, and end even with shuffle enabled
   songs.splice(1);
   await mountPlayer();
   act(() => events.onReady({ target: api }));
-  const shuffleOn = button('Shuffle');
+  const shuffleOn = document.querySelectorAll('input[name=shuffle]')[1];
   act(() => shuffleOn.click());
   act(() => button('Next').click());
   act(() => button('Previous').click());
@@ -239,7 +239,7 @@ test.each([false, true])('all failed songs stop recovery and let Play retry (shu
   await mountPlayer();
   vi.useFakeTimers();
   act(() => events.onReady({ target: api }));
-  if (shuffle) act(() => button('Shuffle').click());
+  if (shuffle) act(() => document.querySelectorAll('input[name=shuffle]')[1].click());
   vi.spyOn(Math, 'random').mockReturnValue(0.99);
 
   const order = shuffle ? [0, 2, 1] : [0, 1, 2];
@@ -343,7 +343,7 @@ test('keyboard shortcuts leave inputs, native button activation, and modal focus
   editor.append(document.createElement('span'));
   document.body.append(editor);
   expect(pressKey('n', editor.firstChild)).toBe(false);
-  expect(pressKey('ArrowLeft', document.querySelector('#release-filter'))).toBe(false);
+  expect(pressKey('ArrowLeft', document.querySelector('select'))).toBe(false);
   expect(pressKey(' ', button('Play'))).toBe(false);
   expect(pressKey('n', document.body, { ctrlKey: true })).toBe(false);
   expect(pressKey('n', document.body, { metaKey: true })).toBe(false);
@@ -485,7 +485,7 @@ test('Up Next reorders and removes entries, and recovery consumes the next queue
 test('Reset filters clears search, release, and favorites and restores the full playlist', async () => {
   await mountPlayer();
   const search = document.querySelector('input[type=search]');
-  const release = document.querySelector('#release-filter');
+  const release = document.querySelector('.playlist select');
   const favoritesOnly = document.querySelector('.favorites-filter input');
   const favorite = document.querySelector('.playlist-row button[title=Favorite]');
   act(() => favorite.click());
@@ -495,18 +495,17 @@ test('Reset filters clears search, release, and favorites and restores the full 
   act(() => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(search, 'no-match');
     search.dispatchEvent(new Event('input', { bubbles: true }));
-    release.click();
+    release.value = `year:${songs[0].year}`;
+    release.dispatchEvent(new Event('change', { bubbles: true }));
     favoritesOnly.click();
   });
-  act(() => [...document.querySelectorAll('.release-options button')]
-    .find(option => option.textContent === String(songs[0].year)).click());
   expect(search.value).toBe('no-match');
-  expect(release.textContent).toContain(String(songs[0].year));
+  expect(release.value).toBe(`year:${songs[0].year}`);
   expect(favoritesOnly.checked).toBe(true);
   expect(document.querySelector('.playlist-empty').textContent).toContain('No songs found');
   act(() => document.querySelector('.playlist-empty button').click());
   expect(search.value).toBe('');
-  expect(release.textContent).toContain('All years');
+  expect(release.value).toBe('');
   expect(favoritesOnly.checked).toBe(false);
   expect(document.querySelectorAll('.song')).toHaveLength(songs.length);
 });

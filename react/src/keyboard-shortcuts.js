@@ -11,7 +11,7 @@ export function getShortcut(event) {
   if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.altKey || event.metaKey) return;
 
   const target = event.target;
-  if (target?.closest?.('input, textarea, select, [role="textbox"], [data-player-shortcuts="off"]')) return;
+  if (target?.closest?.('input, textarea, select, [role="textbox"]')) return;
   const editable = target?.closest?.('[contenteditable]');
   if (editable && editable.getAttribute('contenteditable') !== 'false') return;
 
