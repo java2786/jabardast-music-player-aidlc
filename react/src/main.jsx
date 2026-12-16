@@ -6,8 +6,33 @@ import { filterPlaylist, getReleaseOptions } from './playlist-filter.js';
 import { getShortcut } from './keyboard-shortcuts.js';
 import { loadPreferences, savePreferences } from './preferences.js';
 import { loadYouTube } from './youtube.js';
-import { Control, Icon, Navigation, Thumbnail, Waveform } from './nature.jsx';
 import './style.css';
+
+const symbols = {
+  Play: 'M8 5v14l11-7z',
+  Pause: 'M8 5v14M16 5v14',
+  Previous: 'M5 5v14m14-14L8 12l11 7z',
+  Next: 'M19 5v14M5 5l11 7-11 7z',
+  Mute: 'M3 9h4l5-4v14l-5-4H3zm13 0a4 4 0 0 1 0 6m2-9a8 8 0 0 1 0 12',
+  Unmute: 'M3 9h4l5-4v14l-5-4H3zm13 0 5 6m0-6-5 6',
+  'Volume down': 'M5 12h14',
+  'Volume up': 'M5 12h14m-7-7v14',
+  Favorite: 'M12 21 4.8 14a5 5 0 0 1 7.2-7 5 5 0 0 1 7.2 7z',
+  'Play next': 'M4 6h13M4 11h13M4 16h7m6-3v8m-4-4h8',
+  Remove: 'm6 6 12 12M18 6 6 18',
+};
+
+function Icon({ name, filled = false }) {
+  return <svg aria-hidden="true" viewBox="0 0 24 24" fill={name === 'Play' || filled ? 'currentColor' : 'none'}
+    stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <path d={symbols[name]} />
+  </svg>;
+}
+
+function Control({ name, onClick, disabled, primary, shortcut }) {
+  return <button type="button" className={primary ? 'control primary' : 'control'} aria-label={name}
+    title={name} aria-keyshortcuts={shortcut} disabled={disabled} onClick={onClick}><Icon name={name} /></button>;
+}
 
 function UnavailableTrackDialog({ title, willSkip }) {
   const dialog = useRef(null);
@@ -35,16 +60,6 @@ function App() {
   const [saved] = useState(loadPreferences);
   const startIndex = Math.max(0, songs.findIndex(track => track.id === saved.lastPlayedId));
   const mount = useRef(null);
-  const releaseFilter = useRef(null);
-  const queueList = useRef(null);
-  const repeatMode = useRef(false);
-  const [repeat, setRepeat] = useState(false);
-  const [destination, setDestination] = useState('home');
-  const [gridView, setGridView] = useState(false);
-  const [playlistOpen, setPlaylistOpen] = useState(true);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [brightGlass, setBrightGlass] = useState(false);
-  const [trackMenu, setTrackMenu] = useState(null);
   const playlistList = useRef(null);
   const player = useRef(null);
   const current = useRef(startIndex);
@@ -168,8 +183,7 @@ function App() {
             if (disposed || !player.current || skipTimer.current !== null || failedTracks.current.size === songs.length) return;
             setState(data);
             if (data === 0) {
-              if (repeatMode.current) selectTrack(current.current);
-              else move(1);
+              move(1);
             } else if (data === 1 || data === 2 || data === 5) {
               if (data === 1) {
                 failedTracks.current.clear();
@@ -293,92 +307,26 @@ function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   });
 
-  function navigate(section) {
-    setDestination(section);
-    setMenuOpen(false);
-    if (section === 'favorites' || section === 'playlist' || section === 'home') {
-      setFavoritesOnly(section === 'favorites');
-      setPlaylistOpen(true);
-    }
-    if (section === 'decades') {
-      releaseFilter.current.focus();
-      return;
-    }
-    const target = document.getElementById(section === 'favorites' ? 'playlist' : section);
-    if (section === 'settings') {
-      target.open = true;
-      target.querySelector('summary').focus({ preventScroll: true });
-    }
-    target?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  }
-
-  function setShuffleMode(value) {
-    shuffleMode.current = value;
-    setShuffle(value);
-  }
-
-  function playQueue() {
-    const next = takeNextQueuedTrack();
-    if (next !== undefined) selectTrack(next);
-  }
-
   return (
-    <div className="shell" data-bright={brightGlass}>
-      <header className="masthead">
-        <div className="brand">
-          <button className="control menu-toggle" type="button" aria-label="Menu" aria-expanded={menuOpen}
-            aria-controls="sidebar" onClick={() => setMenuOpen(!menuOpen)}><Icon name="Menu" /></button>
-          <span className="brand-mark"><Icon name="Music" /></span>
-          <span>Jabardast Music</span>
-        </div>
-        <div className="playlist-filters">
-          <label className="search-pill"><Icon name="Search" /><span className="visually-hidden">Search songs</span>
-            <input type="search" placeholder="Search songs, artist, album..." value={query}
-              onChange={event => { setQuery(event.target.value); setPlaylistOpen(true); }} />
-          </label>
-          <label className="year-pill"><span className="visually-hidden">Release year or decade</span>
-            <select ref={releaseFilter} value={release}
-              onChange={event => { setRelease(event.target.value); setPlaylistOpen(true); }}>
-              <option value="">All Years</option>
-              <optgroup label="Decades">
-                {decades.map(decade => <option key={decade} value={`decade:${decade}`}>{decade}s</option>)}
-              </optgroup>
-              <optgroup label="Years">
-                {years.map(year => <option key={year} value={`year:${year}`}>{year}</option>)}
-              </optgroup>
-            </select>
-          </label>
-        </div>
-        <div className="header-actions">
-          <Control name="Bright glass" icon="Sun" pressed={brightGlass} onClick={() => setBrightGlass(!brightGlass)} />
-          <Control name="Play or pause current track" icon="Music" primary disabled={!ready} onClick={togglePlayback} />
-        </div>
-      </header>
-
+    <div className="shell">
+      <header className="masthead"><span className="brand-mark" aria-hidden="true">♫</span> Jabardast Music</header>
       <main className="layout">
-        <aside id="sidebar" className="panel sidebar" data-open={menuOpen}>
-          <Navigation destination={destination} onNavigate={navigate} />
-          <div className="ad-badge"><Icon name="Headphones" /><span>Ad Free<br />Music Player</span><Icon name="Leaf" /></div>
-        </aside>
-        <section id="home" className="panel deck" data-playing={playing} aria-label="Music player" aria-describedby="player-shortcuts">
+        <section className="panel deck" aria-label="Music player" aria-describedby="player-shortcuts">
           <p id="player-shortcuts" className="visually-hidden">
             Keyboard shortcuts: Space to play or pause, Left and Right arrows to seek five seconds,
             M to mute or unmute, N for next, and P for previous.
           </p>
-          <div className="now-playing">
-            <div className="art" aria-hidden="true"><div className="record" /></div>
-            <div className="track-info">
-              {song ? <>
-                <button className="control now-favorite" type="button" aria-label="Favorite current track"
-                  aria-pressed={favoriteIds.has(song.id)} onClick={() => toggleFavorite(song.id)}>
-                  <Icon name="Favorite" filled={favoriteIds.has(song.id)} />
-                </button>
-                <h1>{song.title}</h1>
-                <p>{song.artist}</p>
-                <p className="album">{song.album} · {song.year}</p>
-                <Waveform />
-              </> : <h1>Playlist is empty</h1>}
-            </div>
+          <div className={playing ? 'art playing' : 'art'} aria-hidden="true">
+            <div className="record"><div className="record-label"><span>♫</span></div></div>
+            <div className="equalizer"><i /><i /><i /><i /><i /></div>
+          </div>
+          <div className="track-info">
+            {song ? <>
+              <p className="eyebrow">{playing ? 'Now playing' : 'Now selected'}</p>
+              <h1>{song.title}</h1>
+              <p>{song.artist}</p>
+              <p className="album">{song.album} · {song.year}</p>
+            </> : <h1>Playlist is empty</h1>}
           </div>
           <div className="timeline">
             <input aria-label="Playback position" type="range" min="0" max={duration || 1} step="any"
@@ -389,43 +337,29 @@ function App() {
             <div className="times"><span>{formatTime(position)}</span><span>{formatTime(duration)}</span></div>
           </div>
           <div className="transport">
-            <Control name="Shuffle" pressed={shuffle} onClick={() => setShuffleMode(!shuffle)} />
             <Control name="Previous" shortcut="P" disabled={!ready} onClick={() => move(-1)} />
             <Control name={playing ? 'Pause' : 'Play'} shortcut="Space" primary disabled={!ready} onClick={togglePlayback} />
             <Control name="Next" shortcut="N" disabled={!ready} onClick={() => move(1)} />
-            <Control name="Repeat track" icon="Repeat" pressed={repeat} onClick={() => {
-              repeatMode.current = !repeat;
-              setRepeat(!repeat);
-            }} />
           </div>
-          <div className="volume">
-            <Control name={muted ? 'Unmute' : 'Mute'} shortcut="M" disabled={!ready} onClick={toggleMute} />
-            <div className="volume-pill">
-              <input aria-label="Volume" type="range" min="0" max="100" disabled={!ready || !!trackError}
-                value={muted ? 0 : volume} style={{ '--fill': (muted ? 0 : volume) + '%' }}
-                onChange={event => changeVolume(Number(event.target.value))} />
-              <output aria-label="Volume level">{muted ? '0%' : volume + '%'}</output>
-            </div>
-            <button type="button" className="control" aria-label="AirPlay help" popoverTarget="airplay-help"><Icon name="Cast" /></button>
-            <div id="airplay-help" className="panel popover" popover="auto">
-              <strong>AirPlay</strong>
-              <p>To listen on another device, choose an AirPlay speaker from your system sound controls.</p>
-            </div>
-          </div>
-          <details id="settings" className="settings" tabIndex={-1}>
-            <summary>Playback settings</summary>
+          <div className="settings">
             <fieldset>
               <legend>Shuffle</legend>
-              {[false, true].map(value => <label key={String(value)}>
-                <input type="radio" name="shuffle" checked={shuffle === value} onChange={() => setShuffleMode(value)} />
-                {value ? 'On' : 'Off'}
-              </label>)}
+              <div className="segments">{[false, true].map(value =>
+                <label key={String(value)}><input type="radio" name="shuffle" checked={shuffle === value}
+                  onChange={() => { shuffleMode.current = value; setShuffle(value); }} />
+                  <span>{value ? 'On' : 'Off'}</span></label>
+              )}</div>
             </fieldset>
-            <div className="volume-steps">
-              <Control name="Volume down" disabled={!ready} onClick={() => changeVolume(volumeValue.current - 10)} />
-              <Control name="Volume up" disabled={!ready} onClick={() => changeVolume(volumeValue.current + 10)} />
-            </div>
-          </details>
+            <fieldset>
+              <legend>Volume</legend>
+              <div className="volume">
+                <Control name={muted ? 'Unmute' : 'Mute'} shortcut="M" disabled={!ready} onClick={toggleMute} />
+                <Control name="Volume down" disabled={!ready} onClick={() => changeVolume(volumeValue.current - 10)} />
+                <output aria-label="Volume level">{muted ? '0%' : volume + '%'}</output>
+                <Control name="Volume up" disabled={!ready} onClick={() => changeVolume(volumeValue.current + 10)} />
+              </div>
+            </fieldset>
+          </div>
           <div className="status" role="status">
             {connectionError || message || (!ready && song ? 'Connecting to YouTube…' : state === 3 ? 'Buffering…' : '')}
             {connectionError && <button type="button" onClick={() => {
@@ -434,113 +368,75 @@ function App() {
               setAttempt(attempt + 1);
             }}>Retry</button>}
           </div>
+          <section className="up-next" aria-labelledby="up-next-title">
+            <h2 id="up-next-title">Up Next</h2>
+            {upNext.length ? <ol>{upNext.map(trackIndex => (
+              <li key={trackIndex}>
+                <span>{songs[trackIndex].title}</span>
+                <button className="song-action" type="button" aria-label={`Remove from Up Next: ${songs[trackIndex].title}`}
+                  onClick={() => removeFromQueue(trackIndex)}><Icon name="Remove" /></button>
+              </li>
+            ))}</ol> : <p>Queue is empty</p>}
+          </section>
         </section>
-
-        <section id="playlist" className="panel playlist" aria-labelledby="playlist-title">
+        <section className="panel playlist" aria-labelledby="playlist-title">
           <div className="playlist-head">
             <h2 id="playlist-title">Playlist</h2>
-            <span aria-live="polite">({visibleTracks.length} {visibleTracks.length === 1 ? 'track' : 'tracks'})</span>
-            <div className="view-toggle">
-              <Control name="List view" icon="List" pressed={!gridView} onClick={() => setGridView(false)} />
-              <Control name="Grid view" icon="Grid" pressed={gridView} onClick={() => setGridView(true)} />
-            </div>
-            <button className="control playlist-collapse" type="button" aria-label={playlistOpen ? 'Collapse playlist' : 'Expand playlist'}
-              aria-expanded={playlistOpen} aria-controls="playlist-content" onClick={() => setPlaylistOpen(!playlistOpen)}>
-              <Icon name={playlistOpen ? 'Up' : 'Down'} />
-            </button>
+            <span aria-live="polite">{visibleTracks.length} {visibleTracks.length === 1 ? 'track' : 'tracks'}</span>
           </div>
-          <div id="playlist-content" className="playlist-content" data-open={playlistOpen}>
-            <label className="favorites-filter">
-              <input type="checkbox" checked={favoritesOnly} onChange={event => {
-                setFavoritesOnly(event.target.checked);
-                setDestination(event.target.checked ? 'favorites' : 'playlist');
-              }} />
-              Favorites Only
+          <div className="playlist-filters">
+            <label>Search songs
+              <input type="search" placeholder="Title, artist, or album" value={query}
+                onChange={event => setQuery(event.target.value)} />
             </label>
-            {visibleTracks.length ? <ol ref={playlistList} className={gridView ? 'track-list grid-view' : 'track-list'}>
-              {visibleTracks.map(({ track, index: trackIndex }) => (
-                <li className="playlist-row" key={track.id + "-" + trackIndex}>
-                  <button className="song" type="button" disabled={!ready}
-                    onClick={() => index === trackIndex && playing ? togglePlayback() : selectTrack(trackIndex)}
-                    aria-label={`${index === trackIndex && playing ? 'Pause' : 'Play'}: ${track.title}`}
-                    aria-describedby={`song-details-${trackIndex}`} aria-current={index === trackIndex ? 'true' : undefined}>
-                    <span className="song-number">{String(trackIndex + 1).padStart(2, '0')}</span>
-                    <Thumbnail index={trackIndex} />
-                    <span className="song-details"><strong title={track.title}>{track.title}</strong>
-                      <span id={`song-details-${trackIndex}`} title={`${track.artist} · ${track.album} · ${track.year}`}>{track.artist}</span>
-                    </span>
-                  </button>
-                  <button className="song-action" type="button" aria-label={`Favorite: ${track.title}`}
-                    title="Favorite" aria-pressed={favoriteIds.has(track.id)} onClick={() => toggleFavorite(track.id)}>
-                    <Icon name="Favorite" filled={favoriteIds.has(track.id)} />
-                  </button>
-                  <div className="row-actions" onBlur={event => {
-                    if (!event.currentTarget.contains(event.relatedTarget)) setTrackMenu(null);
-                  }} onKeyDown={event => {
-                    if (event.key === 'Escape') {
-                      event.currentTarget.querySelector('button').focus();
-                      setTrackMenu(null);
-                    }
-                  }}>
-                    <button className="song-action" type="button" aria-label={`More actions: ${track.title}`}
-                      aria-expanded={trackMenu === trackIndex} onClick={() => setTrackMenu(trackMenu === trackIndex ? null : trackIndex)}>
-                      <Icon name="More" />
-                    </button>
-                    <button className="song-action enqueue" type="button" hidden={trackMenu !== trackIndex}
-                      aria-label={`Play next: ${track.title}`} title="Play next" onClick={event => {
-                        updateQueue([trackIndex, ...queued.current.filter(queuedIndex => queuedIndex !== trackIndex)]);
-                        event.currentTarget.previousElementSibling.focus();
-                        setTrackMenu(null);
-                      }}><Icon name="Play next" /> Play next</button>
-                  </div>
-                </li>
-              ))}
-            </ol> : <div className="playlist-empty">
+            <label>Release year or decade
+              <select value={release} onChange={event => setRelease(event.target.value)}>
+                <option value="">All years</option>
+                <optgroup label="Decades">
+                  {decades.map(decade => <option key={decade} value={`decade:${decade}`}>{decade}s</option>)}
+                </optgroup>
+                <optgroup label="Years">
+                  {years.map(year => <option key={year} value={`year:${year}`}>{year}</option>)}
+                </optgroup>
+              </select>
+            </label>
+          </div>
+          <label className="favorites-filter">
+            <input type="checkbox" checked={favoritesOnly} onChange={event => setFavoritesOnly(event.target.checked)} />
+            Favorites Only
+          </label>
+          {visibleTracks.length ? <ol ref={playlistList}>{visibleTracks.map(({ track, index: trackIndex }) => (
+            <li className="playlist-row" key={track.id + '-' + trackIndex}>
+              <button className="song" type="button" disabled={!ready} onClick={() => index === trackIndex && playing ? togglePlayback() : selectTrack(trackIndex)}
+                aria-label={`${index === trackIndex && playing ? 'Pause' : 'Play'}: ${track.title}`}
+                aria-describedby={`song-details-${trackIndex}`}
+                aria-current={index === trackIndex ? 'true' : undefined}>
+                <span className="song-number">{String(trackIndex + 1).padStart(2, '0')}</span>
+                <span className="song-details"><strong title={track.title}>{track.title}</strong><span id={`song-details-${trackIndex}`} title={track.artist + ' · ' + track.album}>{track.artist} · {track.album}</span></span>
+                <span className="song-year">{track.year}</span>
+                <Icon name={index === trackIndex && playing ? 'Pause' : 'Play'} />
+              </button>
+              <button className="song-action" type="button" aria-label={`Favorite: ${track.title}`}
+                title="Favorite" aria-pressed={favoriteIds.has(track.id)} onClick={() => toggleFavorite(track.id)}>
+                <Icon name="Favorite" filled={favoriteIds.has(track.id)} />
+              </button>
+              <button className="song-action" type="button" aria-label={`Play next: ${track.title}`} title="Play next"
+                onClick={() => updateQueue([trackIndex, ...queued.current.filter(queuedIndex => queuedIndex !== trackIndex)])}>
+                <Icon name="Play next" />
+              </button>
+            </li>
+          ))}</ol> : (
+            <div className="playlist-empty">
               <p>No songs found</p>
               {(query || release || favoritesOnly) && <button type="button" onClick={() => {
                 setQuery('');
                 setRelease('');
                 setFavoritesOnly(false);
-                setDestination('playlist');
               }}>Reset filters</button>}
-            </div>}
-          </div>
+            </div>
+          )}
         </section>
       </main>
-
-      <section id="queue" className="panel up-next" aria-labelledby="up-next-title">
-        <Icon name="List" />
-        <div className="queue-heading">
-          <h2 id="up-next-title">Up Next</h2>
-          <p>{upNext.length} {upNext.length === 1 ? 'song' : 'songs'} in queue</p>
-        </div>
-        <Control name="Play queue" icon="Play" disabled={!ready || !upNext.length} onClick={playQueue} />
-        {upNext.length ? <ol ref={queueList}>{upNext.map(trackIndex => (
-          <li key={trackIndex}>
-            <Thumbnail index={trackIndex} />
-            <div className="queue-track"><strong title={songs[trackIndex].title}>{songs[trackIndex].title}</strong>
-              <p title={songs[trackIndex].artist}>{songs[trackIndex].artist}</p>
-            </div>
-            <button className="song-action" type="button" aria-label={`Remove from Up Next: ${songs[trackIndex].title}`}
-              onClick={() => removeFromQueue(trackIndex)}><Icon name="Remove" /></button>
-          </li>
-        ))}</ol> : <p className="queue-empty">Queue is empty</p>}
-        <Control name="Browse queue" icon="Chevron" disabled={upNext.length < 2} onClick={() => {
-          const list = queueList.current;
-          const atEnd = list.scrollLeft + list.clientWidth >= list.scrollWidth - 1;
-          list.scrollTo({ left: atEnd ? 0 : list.scrollLeft + list.clientWidth, behavior: 'smooth' });
-        }} />
-      </section>
-
-      <div className="mobile-dock">
-        {song && <div className="mini-player">
-          <Thumbnail index={index} />
-          <div className="queue-track"><strong>{song.title}</strong><p>{song.artist}</p></div>
-          <Control name={playing ? 'Pause mini player' : 'Play mini player'} icon={playing ? 'Pause' : 'Play'}
-            primary disabled={!ready} onClick={togglePlayback} />
-        </div>}
-        <Navigation mobile destination={destination} onNavigate={navigate} />
-      </div>
       <div className="youtube" ref={mount} aria-hidden="true" inert />
       {trackError && <UnavailableTrackDialog key={index} title={song.title} willSkip={trackError.willSkip} />}
     </div>

@@ -120,19 +120,18 @@ test.describe('player controls', () => {
 
   test('shuffle applies to Next and automatic advancement and can be turned off', async ({ page }) => {
     await page.evaluate(() => { Math.random = () => 0.99; });
-    await page.getByRole('button', { name: 'Shuffle', exact: true }).click();
+    await page.getByRole('radio', { name: 'On', exact: true }).check();
     await page.getByRole('button', { name: 'Next', exact: true }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(songs.at(-1).title);
     await page.evaluate(() => window.fakePlayer.emit(0));
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(songs.at(-2).title);
-    await page.getByRole('button', { name: 'Shuffle', exact: true }).click();
+    await page.getByRole('radio', { name: 'Off', exact: true }).check();
     await page.getByRole('button', { name: 'Next', exact: true }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(songs.at(-1).title);
   });
 
   test('adjusts volume, clamps both limits, and restores volume after mute', async ({ page }) => {
     const level = page.getByLabel('Volume level');
-    await page.getByText('Playback settings', { exact: true }).click();
     const up = page.getByRole('button', { name: 'Volume up' });
     const down = page.getByRole('button', { name: 'Volume down' });
     await expect(level).toHaveText('70%');
@@ -170,7 +169,7 @@ test.describe('player controls', () => {
     await expect(modal).toContainText(songs.at(-1).title);
     await expect(modal).toContainText('in 5 seconds');
     await expect(page.locator('dialog:modal')).toHaveCount(1);
-    await expect(page.getByRole('slider', { name: 'Playback position' })).toBeDisabled();
+    await expect(page.locator('input[type=range]')).toBeDisabled();
     await page.keyboard.press('Escape');
     await expect(modal).toBeVisible();
 
@@ -222,8 +221,8 @@ test.describe('player controls', () => {
     await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
   });
 
-  for (const [width, stacked] of [[280, true], [320, true], [375, true], [430, true], [767, true], [768, false], [1280, false], [1920, false]]) {
-    test(`positions panels and preserves the desktop shell at ${width}px`, async ({ page }) => {
+  for (const [width, stacked] of [[280, true], [320, true], [760, true], [761, false], [1280, false]]) {
+    test(`lays out both panels without horizontal overflow at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 740 });
       const player = await page.getByRole('region', { name: 'Music player' }).boundingBox();
       const playlist = await page.getByRole('region', { name: 'Playlist' }).boundingBox();
@@ -235,28 +234,9 @@ test.describe('player controls', () => {
         expect(playlist.y).toBeGreaterThan(player.y + player.height);
       } else {
         expect(playlist.y).toBeCloseTo(player.y);
-        expect(playlist.height).toBeCloseTo(player.height);
         expect(playlist.x).toBeGreaterThan(player.x + player.width);
       }
-      if (stacked || width >= 1228) {
-        await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
-      }
-      if (width === 375 || width === 430) {
-        const header = page.locator('.masthead');
-        const search = await header.getByRole('searchbox').boundingBox();
-        const years = await header.getByRole('combobox').boundingBox();
-        expect(search.x + search.width).toBeLessThan(years.x);
-        expect(years.x + years.width).toBeLessThan(width);
-        const release = header.getByRole('combobox');
-        await release.selectOption(`year:${songs[0].year}`);
-        await expect(release).toHaveValue(`year:${songs[0].year}`);
-        await release.selectOption('');
-      }
-      if (!stacked) {
-        const shell = await page.locator('.shell').boundingBox();
-        expect(shell.width).toBe(1180);
-        if (width >= 1228) expect(shell.x).toBe((width - shell.width) / 2);
-      }
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
       await page.getByRole('button', { name: 'Play', exact: true }).click();
       await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
       await expect(page.locator('.youtube')).toHaveCSS('opacity', '0');
@@ -266,12 +246,12 @@ test.describe('player controls', () => {
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(songs[1].title);
       await page.getByRole('button', { name: 'Previous', exact: true }).click();
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(songs[0].title);
-      await page.getByRole('button', { name: 'Shuffle', exact: true }).click();
-      await page.getByRole('button', { name: 'Shuffle', exact: true }).click();
-      await page.getByRole('slider', { name: 'Playback position' }).press('End');
-      await expect(page.getByRole('slider', { name: 'Playback position' })).toHaveAttribute('aria-valuetext', '4:00 of 4:00');
-      await page.getByRole('slider', { name: 'Volume', exact: true }).press('ArrowRight');
-      await page.getByRole('slider', { name: 'Volume', exact: true }).press('ArrowLeft');
+      await page.getByRole('radio', { name: 'On', exact: true }).check();
+      await page.getByRole('radio', { name: 'Off', exact: true }).check();
+      await page.getByRole('slider').press('End');
+      await expect(page.getByRole('slider')).toHaveAttribute('aria-valuetext', '4:00 of 4:00');
+      await page.getByRole('button', { name: 'Volume up' }).click();
+      await page.getByRole('button', { name: 'Volume down' }).click();
       await page.getByRole('button', { name: 'Mute', exact: true }).click();
       await expect(page.getByLabel('Volume level')).toHaveText('0%');
       await page.getByRole('button', { name: 'Unmute' }).click();
@@ -281,8 +261,8 @@ test.describe('player controls', () => {
 
   test('searches live, combines release filters, and resets without changing the playback queue', async ({ page }) => {
     const playlist = page.getByRole('region', { name: 'Playlist' });
-    const search = page.getByRole('searchbox', { name: 'Search songs' });
-    const release = page.getByRole('combobox', { name: 'Release year or decade' });
+    const search = playlist.getByRole('searchbox', { name: 'Search songs' });
+    const release = playlist.getByRole('combobox', { name: 'Release year or decade' });
     const rows = playlist.locator('.song');
     const targetIndex = 3;
     const target = songs[targetIndex];
@@ -334,7 +314,6 @@ test.describe('player controls', () => {
     await expect(favorite()).toHaveAttribute('aria-pressed', 'true');
     await rows.first().locator('.song').click();
     await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
-    await page.getByText('Playback settings', { exact: true }).click();
     await page.getByRole('button', { name: 'Volume down' }).click();
     await expect(page.getByLabel('Volume level')).toHaveText('60%');
 
@@ -354,45 +333,11 @@ test.describe('player controls', () => {
     await expect(playlist.getByText('No songs found')).toBeVisible();
   });
 
-  test('repeats the current track until repeat is turned off', async ({ page }) => {
-    const repeat = page.getByRole('button', { name: 'Repeat track' });
-    const play = page.getByRole('button', { name: 'Play', exact: true });
-    await play.click();
-    await repeat.click();
-    await expect(repeat).toHaveAttribute('aria-pressed', 'true');
-    await page.evaluate(() => window.fakePlayer.emit(0));
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(songs[0].title);
-    await repeat.click();
-    await page.evaluate(() => window.fakePlayer.emit(0));
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(songs[1].title);
-  });
-
-  test('switches playlist views and keeps mobile navigation and playback usable', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 800 });
-    const playlist = page.getByRole('region', { name: 'Playlist' });
-    const mobile = page.getByRole('navigation', { name: 'Mobile navigation' });
-    await expect(mobile).toBeInViewport();
-    await page.getByRole('button', { name: 'Play mini player' }).click();
-    await expect(page.getByRole('button', { name: 'Pause mini player' })).toBeVisible();
-    await mobile.getByRole('button', { name: 'Playlist' }).click();
-    await playlist.getByRole('button', { name: 'Collapse playlist' }).click();
-    await expect(playlist.getByRole('list')).toBeHidden();
-    await playlist.getByRole('button', { name: 'Expand playlist' }).click();
-    await playlist.getByRole('button', { name: 'Grid view' }).click();
-    await expect(playlist.getByRole('list')).toHaveClass(/grid-view/);
-    await playlist.getByRole('button', { name: 'List view' }).click();
-    await expect(playlist.getByRole('list')).not.toHaveClass(/grid-view/);
-  });
-
   test('uses Up Next before shuffle for Next and automatic advancement', async ({ page }) => {
     const rows = page.getByRole('region', { name: 'Playlist' }).locator('.playlist-row');
     const queue = page.getByRole('region', { name: 'Up Next' });
-    const queuedTitles = queue.getByRole('listitem').locator('strong');
-    const enqueue = async index => {
-      const row = rows.nth(index);
-      await row.getByRole('button', { name: /^More actions:/ }).click();
-      await row.getByRole('button', { name: /^Play next:/ }).click();
-    };
+    const queuedTitles = queue.getByRole('listitem').locator('span');
+    const enqueue = index => rows.nth(index).getByRole('button', { name: /^Play next:/ }).click();
     const heading = page.getByRole('heading', { level: 1 });
 
     await enqueue(3);
@@ -404,7 +349,7 @@ test.describe('player controls', () => {
     await expect(queuedTitles).toHaveText([songs[3].title, songs[5].title]);
     await expect(heading).toHaveText(songs[0].title);
 
-    await page.getByRole('button', { name: 'Shuffle', exact: true }).click();
+    await page.getByRole('radio', { name: 'On', exact: true }).check();
     await page.getByRole('button', { name: 'Next', exact: true }).click();
     await expect(heading).toHaveText(songs[3].title);
     await expect(queuedTitles).toHaveText([songs[5].title]);
@@ -441,7 +386,7 @@ test.describe('player controls', () => {
 
   test('keeps typing and native button activation safe and shows keyboard focus', async ({ page }) => {
     const playlist = page.getByRole('region', { name: 'Playlist' });
-    const search = page.getByRole('searchbox', { name: 'Search songs' });
+    const search = playlist.getByRole('searchbox', { name: 'Search songs' });
     const play = page.getByRole('button', { name: 'Play', exact: true });
     const heading = page.getByRole('heading', { level: 1 });
     await expect(play).toBeEnabled();
@@ -464,7 +409,7 @@ test.describe('player controls', () => {
     await page.keyboard.press('Space');
     await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
 
-    const slider = page.getByRole('slider', { name: 'Playback position' });
+    const slider = page.getByRole('slider');
     await slider.press('Home');
     await slider.press('ArrowRight');
     expect(await page.evaluate(() => window.fakePlayer.position)).toBeLessThan(5);
@@ -517,8 +462,8 @@ test('keeps controls disabled when the API fails and reconnects on retry', async
 });
 
 for (const width of [320, 1280]) {
-  test(`shows six of ninety songs at a time in the playlist at ${width}px`, async ({ page }) => {
-    const catalog = Array.from({ length: 90 }, (_, index) => ({ ...songs[index % songs.length], id: `mock-${index}` }));
+  test(`shows ten of twenty songs at a time in the playlist at ${width}px`, async ({ page }) => {
+    const catalog = Array.from({ length: 20 }, (_, index) => songs[index % 10]);
     await page.setViewportSize({ width, height: 900 });
     await page.addInitScript(mockYouTube);
     await page.route('**/src/songs.js', route => route.fulfill({
@@ -531,7 +476,7 @@ for (const width of [320, 1280]) {
     const header = playlist.getByRole('heading', { name: 'Playlist' });
     const list = playlist.getByRole('list');
     const rows = list.locator('.song');
-    await expect(rows).toHaveCount(90);
+    await expect(rows).toHaveCount(20);
     await expect(playlist).toHaveCSS('overflow', 'hidden');
     await expect(list).toHaveCSS('overflow-y', 'auto');
     await expect(list).toHaveCSS('overflow-x', 'hidden');
@@ -544,14 +489,14 @@ for (const width of [320, 1280]) {
         return bounds.bottom > top && bounds.top < bottom ? [index + 1] : [];
       });
     });
-    expect(await visibleTracks()).toEqual([1, 2, 3, 4, 5, 6]);
-    await expect(rows.nth(6)).not.toBeInViewport();
+    expect(await visibleTracks()).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    await expect(rows.nth(10)).not.toBeInViewport();
 
     const headingBefore = await header.boundingBox();
     const pageScrollBefore = await page.evaluate(() => window.scrollY);
     await list.hover();
-    await page.mouse.wheel(0, 10000);
-    await expect.poll(visibleTracks).toEqual([85, 86, 87, 88, 89, 90]);
+    await page.mouse.wheel(0, 2000);
+    await expect.poll(visibleTracks).toEqual([11, 12, 13, 14, 15, 16, 17, 18, 19, 20]);
     expect(await header.boundingBox()).toEqual(headingBefore);
     expect(await page.evaluate(() => window.scrollY)).toBe(pageScrollBefore);
     await expect(rows.first()).not.toBeInViewport();
