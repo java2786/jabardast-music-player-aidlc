@@ -465,7 +465,7 @@ test('Up Next reorders and removes entries, and recovery consumes the next queue
   act(() => events.onReady({ target: api }));
   const queue = document.querySelector('.up-next');
   const enqueue = index => act(() => document.querySelectorAll('.playlist-row button[title="Play next"]')[index].click());
-  const queuedTitles = () => [...queue.querySelectorAll('li span')].map(span => span.textContent);
+  const queuedTitles = () => [...queue.querySelectorAll('li strong')].map(title => title.textContent);
   enqueue(2);
   enqueue(3);
   enqueue(2);
@@ -485,7 +485,7 @@ test('Up Next reorders and removes entries, and recovery consumes the next queue
 test('Reset filters clears search, release, and favorites and restores the full playlist', async () => {
   await mountPlayer();
   const search = document.querySelector('input[type=search]');
-  const release = document.querySelector('.playlist select');
+  const release = document.querySelector('.playlist-filters select');
   const favoritesOnly = document.querySelector('.favorites-filter input');
   const favorite = document.querySelector('.playlist-row button[title=Favorite]');
   act(() => favorite.click());
