@@ -329,7 +329,7 @@ function App() {
           <button className="control menu-toggle" type="button" aria-label="Menu" aria-expanded={menuOpen}
             aria-controls="sidebar" onClick={() => setMenuOpen(!menuOpen)}><Icon name="Menu" /></button>
           <span className="brand-mark"><Icon name="Music" /></span>
-          <span>Jabardast Music</span>
+          <span>Jabardast Music Player</span>
         </div>
         <div className="playlist-filters">
           <label className="search-pill"><Icon name="Search" /><span className="visually-hidden">Search songs</span>
