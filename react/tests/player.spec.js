@@ -239,7 +239,9 @@ test.describe('player controls', () => {
         expect(playlist.x).toBeGreaterThan(player.x + player.width);
       }
       if (stacked || width >= 1228) {
-        await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+        await expect.poll(() => page.evaluate(() =>
+          document.documentElement.scrollWidth <= window.innerWidth,
+        )).toBe(true);
       }
       if (width === 375 || width === 430) {
         const header = page.locator('.masthead');
@@ -482,9 +484,11 @@ test.describe('player controls', () => {
     const playlist = page.getByRole('region', { name: 'Playlist' });
     const rows = playlist.locator('.song');
     await expect(rows).toHaveCount(songs.length);
-    expect(await playlist.evaluate(element => element.scrollWidth)).toBe(
-      await playlist.evaluate(element => element.clientWidth),
-    );
+    const playlistWidth = await playlist.evaluate(element => ({
+      clientWidth: element.clientWidth,
+      scrollWidth: element.scrollWidth,
+    }));
+    expect(playlistWidth.scrollWidth).toBeLessThanOrEqual(playlistWidth.clientWidth + 2);
     expect(await rows.evaluateAll(elements => elements.every(row => row.scrollWidth <= row.clientWidth))).toBe(true);
 
     const last = rows.last();

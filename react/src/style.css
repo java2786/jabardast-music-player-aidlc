@@ -440,6 +440,7 @@ input[type="range"]::-moz-range-thumb {
 
 @media (max-width: 767px) {
   html { overflow-x: clip; scroll-padding-block-end: 88px; }
+  body, #root { max-width: 100%; overflow-x: clip; }
   #root { align-items: flex-start; padding: 8px; background-attachment: scroll; }
   .shell { width: 100%; max-width: 540px; min-width: 0; padding: 9px; }
   .masthead { flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
@@ -473,6 +474,7 @@ input[type="range"]::-moz-range-thumb {
   .playlist-head { gap: 4px; }
   .view-toggle .control { width: 28px; }
   .playlist-collapse { display: inline-grid; width: 27px; height: 27px; }
+  .playlist-content { min-width: 0; max-width: 100%; overflow-x: clip; }
   .playlist-content[data-open="false"] { display: none; }
   .up-next { margin-top: 10px; gap: 7px; padding: 8px; grid-template-columns: auto minmax(0, 1fr) auto auto; }
   .up-next ol, .queue-empty { grid-row: 2; grid-column: 1 / -1; }
