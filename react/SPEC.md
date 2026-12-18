@@ -23,7 +23,7 @@ The ID identifies a YouTube video. Playlist rows show the title and artist, with
 
 - Use one full-viewport nature bokeh background on the page root. Layer translucent frosted surfaces, soft white borders, and green accents above it. Use the same palette for focus, hover, selected rows, and the unavailable-track dialog. The year filter is a native select and its open menu follows the browser and platform.
 - At widths of 768px and above, use a centered shell with width, min-width, and max-width all set to 1180px. Disable flex shrinking. Keep the sidebar, player, and playlist in three columns with the Up Next strip below. When the viewport is narrower than the shell and its gutters, the page scrolls horizontally.
-- At widths of 767px and below, stack the player and collapsible playlist under the compact search and release filters. Keep the mini-player and bottom navigation sticky. The mobile layout fits without horizontal page overflow.
+- At widths of 767px and below, stack the player and collapsible playlist under the compact search and release filters. Constrain flex/grid children with `min-width: 0`, keep playlist rows and song buttons within the playlist width, and clip horizontal page overflow. Keep the mini-player and bottom navigation sticky.
 - List view shows up to six whole rows at once and scrolls inside the playlist while its header stays in place. Grid view uses the same tracks and actions. Desktop and mobile browser tests use a 90-track fixture to verify the last row is reachable and playable.
 - The vinyl and waveform animate during playback and respect reduced-motion preferences.
 
