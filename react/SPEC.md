@@ -22,8 +22,8 @@ The ID identifies a YouTube video. Playlist rows show the title and artist, with
 ## Layout and appearance
 
 - Use one full-viewport nature bokeh background on the page root. Layer translucent frosted surfaces, soft white borders, and green accents above it. Use the same palette for focus, hover, selected rows, and the unavailable-track dialog. The year filter is a native select and its open menu follows the browser and platform.
-- At widths of 768px and above, use a centered shell with width, min-width, and max-width all set to 1180px. Disable flex shrinking. Keep the sidebar, player, and playlist in three columns with the Up Next strip below. When the viewport is narrower than the shell and its gutters, the page scrolls horizontally.
-- At widths of 767px and below, stack the player and collapsible playlist under the compact search and release filters. Constrain flex/grid children with `min-width: 0`, keep playlist rows and song buttons within the playlist width, and clip horizontal page overflow. Keep the mini-player and bottom navigation sticky.
+- At widths of 768px and above, use a centered shell with width, min-width, and max-width all set to 1180px, with flex shrinking disabled. Keep the sidebar, player, and playlist in three columns with the Up Next strip below. At viewports narrower than the shell plus gutters, preserve the fixed shell and allow horizontal page scrolling.
+- At widths of 767px and below, stack the player and collapsible playlist under the compact search and release filters. Constrain flex/grid children with `min-width: 0`, keep playlist rows and song buttons within the playlist width, and clip horizontal page overflow. Keep the mini-player and bottom navigation sticky. The responsive contract is covered at 280px, 320px, 375px, 430px, and 767px; desktop is covered at 768px, 1280px, and 1920px.
 - List view shows up to six whole rows at once and scrolls inside the playlist while its header stays in place. Grid view uses the same tracks and actions. Desktop and mobile browser tests use a 90-track fixture to verify the last row is reachable and playable.
 - The vinyl and waveform animate during playback and respect reduced-motion preferences.
 
@@ -46,11 +46,12 @@ The ID identifies a YouTube video. Playlist rows show the title and artist, with
 
 From the `react` directory, run the following after `npm ci`.
 
-1. Run `npm test` to run the Vitest unit and React component tests once.
-2. Run `npx playwright install chromium` once to install the test browser.
-3. Run `npm run test:e2e` to run the Playwright suite. It starts and stops its own Vite server on port 4173.
-4. Run `npm run test:coverage` to see Vitest coverage for the React source.
-5. Run `npm run build` to check the production build and write the bundle to `dist/`.
+1. Run `npm run test:coverage` to run the complete Vitest unit/component suite and produce coverage for the React source.
+2. Run `npx playwright install chromium` once if the Playwright browser is not installed.
+3. Run `npm run test:e2e` to run the complete Playwright suite across the desktop and mobile viewport matrix above. It starts and stops its own Vite server on port 4173.
+4. Run `npm run build` to check the production build and write the bundle to `dist/`.
+
+The final gate is PASS only when the vanilla and Angular sibling scopes are unchanged, the coverage suite passes, every desktop and mobile E2E test passes, and the production build succeeds.
 
 Tests cover transport, pointer and keyboard seeking, volume and mute, live search and combined release filters, favorites, queue order, keyboard shortcuts, local storage, empty and single-song queues, rapid input, playback errors and recovery exhaustion, responsive layouts, and scrolling a 90-track fixture. Browser tests simulate the IFrame API. Live playback depends on connectivity, browser playback permissions, and YouTube embedding availability.
 
