@@ -292,9 +292,9 @@ input[type="range"]::-moz-range-thumb {
 .status button, .playlist-empty button { margin: 4px; border: 1px solid var(--border); border-radius: 99px; background: var(--glass); padding: 4px 10px; }
 .popover { max-width: min(320px, 90vw); padding: 20px; color: var(--ink); }
 
-.playlist { padding: 12px; overflow: hidden; background: rgba(249, 255, 246, .68); }
+.playlist { min-width: 0; padding: 12px; overflow: hidden; background: rgba(249, 255, 246, .68); }
 .shell[data-bright="true"] .playlist { background: var(--glass); }
-.playlist-head { display: flex; align-items: center; gap: 7px; }
+.playlist-head { display: flex; align-items: center; gap: 7px; min-width: 0; }
 .playlist-head h2, .up-next h2 { font-size: 17px; line-height: 1.15; letter-spacing: -.025em; }
 .playlist-head > span { font-size: 12px; white-space: nowrap; }
 .view-toggle { display: flex; margin-left: auto; gap: 2px; padding: 2px; border: 1px solid #ffffff80; border-radius: 99px; background: #ebf7e477; }
@@ -303,9 +303,10 @@ input[type="range"]::-moz-range-thumb {
 .view-toggle svg { width: 15px; height: 15px; }
 .favorites-filter { display: flex; align-items: center; gap: 5px; margin: 7px 0 5px; width: fit-content; color: var(--muted); font-size: 12px; cursor: pointer; }
 .favorites-filter input, .settings input { accent-color: var(--green); }
-.track-list { height: calc(var(--row-height) * 6); overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--scroll-thumb) transparent; scroll-padding-block: 2px; }
+.track-list { width: 100%; min-width: 0; height: calc(var(--row-height) * 6); overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--scroll-thumb) transparent; scroll-padding-block: 2px; }
 .playlist-row {
   height: var(--row-height);
+  min-width: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
@@ -325,6 +326,9 @@ input[type="range"]::-moz-range-thumb {
   border: 0;
   border-radius: 9px;
   padding: 3px 2px 3px 6px;
+  min-width: 0;
+  width: 100%;
+  overflow: hidden;
 }
 .song:disabled { opacity: .85; }
 .song-number { font-size: 11px; font-weight: 750; font-variant-numeric: tabular-nums; }
@@ -435,7 +439,7 @@ input[type="range"]::-moz-range-thumb {
 }
 
 @media (max-width: 767px) {
-  html { scroll-padding-block-end: 88px; }
+  html { overflow-x: clip; scroll-padding-block-end: 88px; }
   #root { align-items: flex-start; padding: 8px; background-attachment: scroll; }
   .shell { width: 100%; max-width: 540px; min-width: 0; padding: 9px; }
   .masthead { flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
