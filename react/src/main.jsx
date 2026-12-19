@@ -412,6 +412,20 @@ function App() {
               <p>To listen on another device, choose an AirPlay speaker from your system sound controls.</p>
             </div>
           </div>
+          <details id="settings" className="settings" tabIndex={-1}>
+            <summary>Playback settings</summary>
+            <fieldset>
+              <legend>Shuffle</legend>
+              {[false, true].map(value => <label key={String(value)}>
+                <input type="radio" name="shuffle" checked={shuffle === value} onChange={() => setShuffleMode(value)} />
+                {value ? 'On' : 'Off'}
+              </label>)}
+            </fieldset>
+            <div className="volume-steps">
+              <Control name="Volume down" disabled={!ready} onClick={() => changeVolume(volumeValue.current - 10)} />
+              <Control name="Volume up" disabled={!ready} onClick={() => changeVolume(volumeValue.current + 10)} />
+            </div>
+          </details>
           <div className="status" role="status">
             {connectionError || message || (!ready && song ? 'Connecting to YouTube…' : state === 3 ? 'Buffering…' : '')}
             {connectionError && <button type="button" onClick={() => {
