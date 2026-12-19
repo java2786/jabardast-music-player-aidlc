@@ -287,8 +287,13 @@ input[type="range"]::-moz-range-thumb {
 .settings label { white-space: nowrap; }
 .volume-steps { margin-left: 8px; }
 .volume-steps .control { width: 28px; height: 28px; }
-.status { font-size: 12px; color: var(--muted); }
-.status:not(:empty) { margin-top: 8px; }
+.status {
+  min-height: 1.35em;
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--muted);
+}
 .status button, .playlist-empty button { margin: 4px; border: 1px solid var(--border); border-radius: 99px; background: var(--glass); padding: 4px 10px; }
 .popover { max-width: min(320px, 90vw); padding: 20px; color: var(--ink); }
 
